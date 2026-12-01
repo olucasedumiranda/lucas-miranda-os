@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucas Miranda OS | Central de Operações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f1115;
+            --card-bg: #1a1d24;
+            --cyan-accent: #38d9c0;
+            --purple-accent: #8b5cf6;
+            --text-light: #f8fafc;
+        }
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text-light); 
+            font-family: 'Poppins', sans-serif;
+            background-image: radial-gradient(#2d3748 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        .brand-header {
+            border-bottom: 2px solid var(--cyan-accent);
+            background: linear-gradient(90deg, #0a0c10 0%, #1a1d24 100%);
+        }
+        .text-cyan { color: var(--cyan-accent); }
+        .bg-cyan { background-color: var(--cyan-accent); color: #000; }
+        .bg-cyan:hover { background-color: #2ebaa4; }
+
+        /* Correção global de menus dropdown no tema escuro */
+        select {
+            background-color: #1a1d24 !important;
+            color: #f8fafc !important;
+        }
+        select option {
+            background-color: #1a1d24 !important;
+            color: #f8fafc !important;
+            padding: 8px;
+        }
+
+        .kanban-container { display: flex; gap: 1rem; padding: 1.25rem; overflow-x: auto; height: calc(100vh - 76px); align-items: flex-start; }
+        .kanban-column { background-color: rgba(26, 29, 36, 0.95); min-width: 315px; max-width: 315px; border-radius: 0.5rem; padding: 0.9rem; display: flex; flex-direction: column; max-height: 88vh; border: 1px solid #2d3748; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); }
+        
+        .col-destaque { border: 2px solid var(--cyan-accent) !important; background-color: rgba(26, 29, 36, 0.98); box-shadow: 0 0 15px rgba(56, 217, 192, 0.1); }
+        .header-destaque { color: var(--cyan-accent) !important; font-size: 0.9rem !important; }
+
+        .kanban-header { font-weight: 700; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        
+        .kanban-cards { overflow-y: auto; flex-grow: 1; min-height: 90px; padding-bottom: 10px; }
+        .kanban-card { background-color: #252a34; border-radius: 0.375rem; padding: 0.8rem; margin-bottom: 0.7rem; cursor: grab; border-left: 4px solid var(--cyan-accent); transition: transform 0.12s, box-shadow 0.12s, opacity 0.25s; }
+        .kanban-card:active { cursor: grabbing; }
+        .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.6); }
+        
+        .card-tag { font-size: 0.65rem; font-weight: 800; padding: 0.18rem 0.45rem; border-radius: 0.25rem; display: inline-block; margin-bottom: 0.45rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .modal-body { max-height: 82vh; overflow-y: auto; }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #4a5568; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--cyan-accent); }
+    </style>
+</head>
+<body>
+
+    <!-- TOP BAR -->
+    <header class="brand-header px-5 py-3 flex flex-wrap justify-between items-center shadow-lg gap-3">
+        <div class="flex items-center gap-3">
+            <h1 class="text-xl font-extrabold tracking-tight">LUCAS <span class="font-light">MIRANDA</span></h1>
+            <span class="bg-cyan font-bold text-xs px-2 py-0.5 rounded">OS v4.2</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button id="filterBtn" onclick="toggleFilter()" class="text-xs font-bold bg-gray-800 border border-gray-600 px-3 py-1.5 rounded text-gray-200 hover:border-[#38d9c0] transition">
+                🔍 Filtrar Tarefas Hoje
+            </button>
+            
+            <div class="flex items-center">
+                <button id="syncBtn" onclick="syncGoogleCalendar()" class="text-xs font-bold bg-green-700 border border-green-500 px-3 py-1.5 rounded-l text-white hover:bg-green-600 transition shadow flex items-center gap-1">
+                    🔄 Puxar Agenda
+                </button>
+                <button onclick="resetCalendarLink()" class="text-xs font-bold bg-green-900 border border-green-700 border-l-0 px-2 py-1.5 rounded-r text-gray-300 hover:text-white transition shadow" title="Trocar link do Google Script">
+                    ⚙️
+                </button>
+            </div>
+
+            <button onclick="openMeetingModal()" class="text-xs font-bold bg-blue-700 border border-blue-500 px-3 py-1.5 rounded text-white hover:bg-blue-600 transition shadow flex items-center gap-1">
+                📅 Agendar Reunião
+            </button>
+            <button onclick="openImportModal()" class="text-xs font-bold bg-purple-700 hover:bg-purple-600 px-3 py-1.5 rounded text-white transition shadow">
+                ⚡ Importar IA
+            </button>
+            <button onclick="openClientModal()" class="text-xs font-bold bg-gray-800 border border-purple-500 px-3 py-1.5 rounded text-gray-200 hover:bg-purple-900 transition">
+                🏷️ Clientes & Tags
+            </button>
+        </div>
+    </header>
+
+    <!-- BOARD -->
+    <div class="kanban-container" id="board"></div>
+
+    <!-- BULK ACTION BAR -->
+    <div id="bulkActionBar" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#1a1d24] border-2 border-purple-500 shadow-[0_0_40px_rgba(139,92,246,0.4)] rounded-full px-6 py-3 hidden items-center gap-4 z-40 transition-all flex-wrap justify-center">
+        <span id="bulkCount" class="text-sm font-bold text-white whitespace-nowrap">0 selecionados</span>
+        <div class="h-5 w-px bg-gray-600"></div>
+        
+        <div class="flex items-center gap-2 bg-[#13161c] rounded px-2.5 py-1 border border-gray-600">
+            <span class="text-base">➡️</span>
+            <select id="bulkMoveSelect" class="bg-[#1a1d24] text-xs font-bold text-white outline-none cursor-pointer rounded px-1.5 py-0.5">
+                <option value="" disabled selected>Mover para coluna...</option>
+            </select>
+            <button onclick="bulkMove()" class="text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1 rounded text-white shadow ml-1 transition">Mover</button>
+        </div>
+        
+        <div class="h-5 w-px bg-gray-600"></div>
+        <button onclick="bulkComplete()" class="text-sm font-bold text-green-400 hover:text-green-300 flex items-center gap-1 transition"><span class="text-lg">✅</span> Concluir</button>
+        <button onclick="bulkDelete()" class="text-sm font-bold text-red-400 hover:text-red-300 flex items-center gap-1 transition"><span class="text-lg">🗑️</span> Excluir</button>
+        <div class="h-5 w-px bg-gray-600"></div>
+        <button onclick="clearSelection()" class="text-sm font-bold text-gray-400 hover:text-white transition">Cancelar</button>
+    </div>
+
+    <!-- MODAL: ROTINA DE INÍCIO -->
+    <div id="routineModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#1a1d24] border-2 border-purple-500 p-6 rounded-lg w-full max-w-md shadow-2xl flex flex-col relative">
+            <button onclick="closeRoutineModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white font-bold text-xl">&times;</button>
+            <h2 class="text-lg font-extrabold text-white mb-1 flex items-center gap-2">☀️ Rotina de Início</h2>
+            <p class="text-[10px] text-gray-400 mb-4 uppercase tracking-wide">Arraste pelos pontos para reorganizar. Clique no texto para editar.</p>
+            
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="newRoutineInput" placeholder="Adicionar nova tarefa na rotina..." class="flex-grow p-2 bg-gray-900 text-xs text-white rounded border border-gray-700 outline-none focus:border-purple-500" onkeydown="if(event.key==='Enter') addRoutineItem()">
+                <button onclick="addRoutineItem()" class="bg-purple-600 hover:bg-purple-500 px-4 rounded text-white text-xs font-bold">+</button>
+            </div>
+
+            <div id="routineContainer" class="flex flex-col gap-2 max-h-[50vh] overflow-y-auto mb-4 pr-1"></div>
+
+            <div class="flex justify-between items-center border-t border-gray-700 pt-4 mt-2">
+                <button onclick="resetRoutine()" class="text-[11px] text-gray-400 hover:text-yellow-400 font-bold flex items-center gap-1 transition">🔄 Zerar para o Próximo Dia</button>
+                <button onclick="closeRoutineModal()" class="px-4 py-2 bg-purple-600 text-white hover:bg-purple-500 text-xs font-bold rounded shadow transition">Fechar Painel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GERADOR DE REUNIÃO -->
+    <div id="meetingModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#1a1d24] border border-gray-700 p-6 rounded-lg w-full max-w-md shadow-2xl">
+            <h2 class="text-lg font-bold text-white mb-4">📅 Agendar Compromisso Automático</h2>
+            <input type="text" id="meetTitle" placeholder="Título da Reunião (Ex: Fechamento de Metas)..." class="w-full p-2 mb-3 bg-gray-800 text-sm text-white font-bold rounded border border-gray-700 outline-none focus:border-blue-500">
+            <label class="block text-xs text-gray-400 mb-1">Cliente Vinculado:</label>
+            <select id="meetClient" class="w-full p-2 mb-3 bg-[#1a1d24] text-xs text-white rounded border border-gray-700 outline-none focus:border-blue-500"></select>
+            <div class="flex gap-2 mb-3">
+                <div class="w-1/2">
+                    <label class="block text-xs text-gray-400 mb-1">Data:</label>
+                    <input type="date" id="meetDate" class="w-full p-2 bg-gray-800 text-xs text-white rounded border border-gray-700 outline-none">
+                </div>
+                <div class="w-1/2">
+                    <label class="block text-xs text-gray-400 mb-1">Horário:</label>
+                    <input type="time" id="meetTime" value="18:00" class="w-full p-2 bg-gray-800 text-xs text-white rounded border border-gray-700 outline-none">
+                </div>
+            </div>
+            <label class="block text-xs text-gray-400 mb-1">E-mail do Convidado (Gera o Meet Automático):</label>
+            <input type="email" id="meetGuest" placeholder="cliente@exemplo.com" class="w-full p-2 mb-3 bg-gray-800 text-xs text-white rounded border border-gray-700 outline-none">
+            <label class="block text-xs text-gray-400 mb-1">Recorrência:</label>
+            <select id="meetRecur" class="w-full p-2 mb-5 bg-[#1a1d24] text-xs text-white rounded border border-gray-700 outline-none">
+                <option value="none">Nenhuma (Evento Único)</option>
+                <option value="weekly">Toda Semana (Rotineira)</option>
+            </select>
+            <div class="flex justify-end gap-2 mt-2">
+                <button onclick="closeMeetingModal()" class="px-4 py-2 bg-gray-700 rounded text-xs text-white font-bold">Cancelar</button>
+                <button onclick="saveMeeting()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded shadow">Criar & Abrir Agenda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TAREFA DETALHADA COM AUTO-SAVE, UNDO E RECORRÊNCIA -->
+    <div id="cardModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#1a1d24] border border-gray-700 p-6 rounded-lg w-full max-w-3xl shadow-2xl flex flex-col modal-body relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white font-bold text-xl">&times;</button>
+            
+            <div class="mb-5 border-b border-gray-700 pb-4">
+                <input type="text" id="cardTitle" onfocus="saveStateToHistory()" oninput="autoSaveCard()" placeholder="Título da Tarefa..." class="w-full text-xl font-bold bg-transparent text-white border-none outline-none focus:ring-0 mb-3 placeholder-gray-600">
+                <div class="flex flex-wrap gap-2.5 items-center">
+                    <select id="clientSelect" onfocus="saveStateToHistory()" onchange="autoSaveCard()" class="p-2 bg-[#1a1d24] text-xs font-semibold text-gray-200 rounded border border-gray-600 focus:border-[#38d9c0] outline-none"></select>
+                    <select id="columnSelect" onfocus="saveStateToHistory()" onchange="autoSaveCard()" class="p-2 bg-[#1a1d24] text-xs font-semibold text-gray-200 rounded border border-gray-600 focus:border-[#38d9c0] outline-none"></select>
+                    <input type="date" id="cardDate" onfocus="saveStateToHistory()" onchange="autoSaveCard()" onkeydown="if(event.key==='Enter') closeModal();" class="p-2 bg-gray-800 text-xs text-gray-200 rounded border border-gray-600 outline-none focus:border-[#38d9c0]">
+                    <select id="cardRecurrence" onfocus="saveStateToHistory()" onchange="autoSaveCard()" class="p-2 bg-[#1a1d24] text-xs font-semibold text-[#38d9c0] rounded border border-gray-600 focus:border-[#38d9c0] outline-none" title="Configurar repetição automática ao concluir">
+                        <option value="none">🔁 Não se repete</option>
+                        <option value="daily">🔁 Diária (Todo dia)</option>
+                        <option value="weekly">🔁 Semanal (+7 dias)</option>
+                        <option value="biweekly">🔁 Quinzenal (+14 dias)</option>
+                        <option value="monthly">🔁 Mensal (+1 mês)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row gap-6">
+                <div class="w-full md:w-2/3 flex flex-col gap-5">
+                    <div>
+                        <h3 class="font-bold text-gray-300 text-sm flex items-center gap-2 mb-2">📝 Descrição / Copy / Roteiro</h3>
+                        <textarea id="cardDescription" onfocus="saveStateToHistory()" oninput="autoSaveCard()" rows="6" placeholder="Cole aqui o briefing, roteiro, legenda da postagem ou instruções..." class="w-full p-3 bg-gray-800 text-xs text-gray-200 rounded border border-gray-700 outline-none focus:border-purple-500 leading-relaxed"></textarea>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-bold text-gray-300 text-sm flex items-center gap-2">✅ Checklist (Subtarefas)</h3>
+                            <span class="text-[10px] text-gray-500 uppercase tracking-wide">Auto-save ativado</span>
+                        </div>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" id="newChecklistItem" onfocus="saveStateToHistory()" placeholder="Adicionar subtarefa..." class="flex-grow p-2 bg-gray-800 text-xs text-gray-200 rounded border border-gray-700 outline-none" onkeydown="if(event.key==='Enter') addChecklist()">
+                            <button onclick="addChecklist()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded text-sm font-bold">+</button>
+                        </div>
+                        <div id="checklistContainer" class="flex flex-col gap-1.5"></div>
+                    </div>
+                </div>
+                
+                <div class="w-full md:w-1/3 flex flex-col gap-5 bg-gray-800 p-4 rounded border border-gray-700">
+                    <div>
+                        <h3 class="font-bold text-gray-300 text-xs mb-2 uppercase">Ações da Tarefa</h3>
+                        <button onclick="undoModalAction()" id="undoBtn" class="w-full bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-2 rounded mb-3 shadow flex items-center justify-center gap-1 opacity-50 cursor-not-allowed transition" disabled>↩️ Desfazer Alteração</button>
+                        <button onclick="closeModal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded mb-2 shadow">💾 Fechar e Salvar</button>
+                        <button onclick="markAsDone()" class="w-full bg-green-600 hover:bg-green-500 text-white text-xs font-bold py-2.5 rounded mb-3 shadow">✅ Concluir Tarefa</button>
+                        <button onclick="deleteCard()" class="w-full border border-red-900 text-red-400 hover:bg-red-900 hover:text-white text-xs font-bold py-2 rounded transition">Excluir Cartão</button>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-300 text-xs mb-2 uppercase border-t border-gray-600 pt-3">🔗 Anexos</h3>
+                        <div class="flex gap-1.5 mb-2">
+                            <input type="text" id="newAttachmentName" onfocus="saveStateToHistory()" placeholder="Nome" class="w-1/3 p-1.5 bg-gray-900 text-xs text-gray-200 rounded border border-gray-700 outline-none">
+                            <input type="text" id="newAttachment" onfocus="saveStateToHistory()" placeholder="Link..." class="w-2/3 p-1.5 bg-gray-900 text-xs text-gray-200 rounded border border-gray-700 outline-none">
+                            <button onclick="addAttachment()" class="bg-gray-700 hover:bg-gray-600 px-2.5 rounded text-xs font-bold">+</button>
+                        </div>
+                        <div id="attachmentsContainer" class="flex flex-col gap-1.5 overflow-hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORTAR DE IA -->
+    <div id="importModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#1a1d24] border border-gray-700 p-6 rounded-lg w-full max-w-xl shadow-2xl">
+            <h2 class="text-lg font-bold text-white mb-2">⚡ Importar Tarefas de um Gem (IA)</h2>
+            <textarea id="importJsonText" rows="8" placeholder='Cole o JSON...' class="w-full p-3 bg-gray-900 text-xs font-mono text-green-400 rounded border border-gray-700 outline-none mb-4"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('importModal').classList.add('hidden')" class="px-4 py-2 bg-gray-700 rounded text-xs text-white font-bold">Cancelar</button>
+                <button onclick="processImportJson()" class="px-4 py-2 bg-cyan text-black text-xs font-bold rounded shadow">🚀 Criar Cartões</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GERENCIAR CLIENTES & TAGS (CRIAR E EDITAR) -->
+    <div id="clientModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-[#1a1d24] border-2 border-purple-500 p-6 rounded-lg w-full max-w-lg shadow-2xl flex flex-col relative max-h-[88vh]">
+            <button onclick="closeClientModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white font-bold text-xl">&times;</button>
+            <h2 class="text-lg font-extrabold text-white mb-1">🏷️ Gerenciar Clientes & Tags</h2>
+            <p class="text-[11px] text-gray-400 mb-4">Edite nomes, cores das etiquetas e contraste do texto em tempo real, ou adicione novos clientes.</p>
+            
+            <!-- Adicionar Novo -->
+            <div class="bg-gray-900 p-3 rounded-lg border border-gray-700 mb-4">
+                <label class="block text-[10px] font-bold text-[#38d9c0] uppercase mb-2">➕ Adicionar Novo Cliente</label>
+                <div class="flex gap-2 items-center">
+                    <input type="color" id="newClientColor" value="#38d9c0" class="w-10 h-9 bg-transparent rounded cursor-pointer border-0 flex-shrink-0" title="Escolha a cor da tag">
+                    <input type="text" id="newClientName" placeholder="Nome do Cliente (Ex: Alva Saúde)..." class="flex-grow p-2 bg-gray-800 text-xs text-white rounded border border-gray-700 outline-none focus:border-[#38d9c0]" onkeydown="if(event.key==='Enter') saveNewClient()">
+                    <button onclick="saveNewClient()" class="px-4 py-2 bg-cyan text-black text-xs font-bold rounded shadow flex-shrink-0">Adicionar</button>
+                </div>
+            </div>
+
+            <!-- Lista de Edição -->
+            <label class="block text-[10px] font-bold text-gray-400 uppercase mb-2">✏️ Editar Clientes Existentes</label>
+            <div id="clientsEditorList" class="flex flex-col gap-2 overflow-y-auto pr-1 flex-grow">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="flex justify-end mt-4 pt-3 border-t border-gray-700">
+                <button onclick="closeClientModal()" class="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded shadow">Concluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultClients = [
+            { id: 'interno', name: '🧠 Lucas Miranda Estrategista', color: '#0dfff8', darkText: true },
+            { id: 'pessoal', name: '🔴 Pessoal', color: '#ef4444', darkText: false },
+            { id: 'pedro', name: 'Dr Pedro Castro', color: '#22c55e', darkText: true }, 
+            { id: 'gleysi', name: 'Gleysi Rodarte', color: '#e30e90', darkText: false },
+            { id: 'adriano', name: 'Dr Adriano', color: '#027e7b', darkText: false },
+            { id: 'adriana', name: 'Dra Adriana Capistrano', color: '#bd4848', darkText: false },
+            { id: 'alva', name: 'Alva Saúde', color: '#d4be55', darkText: true },
+            { id: 'ortoimplante', name: 'Ortoimplante', color: '#0b2b66', darkText: false },
+            { id: 'odontomab', name: 'Odontomab', color: '#0081a9', darkText: false },
+            { id: 'carlos', name: 'Psi Carlos Frederico', color: '#13455f', darkText: true }
+        ];
+
+        const legacyDarkTextIds = ['interno', 'alva', 'carlos', 'pedro'];
+
+        function isColorLight(hex) {
+            if (!hex || !hex.startsWith('#')) return false;
+            const c = hex.substring(1);
+            const rgb = parseInt(c, 16);
+            const r = (rgb >> 16) & 0xff;
+            const g = (rgb >>  8) & 0xff;
+            const b = (rgb >>  0) & 0xff;
+            const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            return luma > 155;
+        }
+
+        let clients = JSON.parse(localStorage.getItem('kanbanClients_v10'));
+        if (!clients) {
+            clients = defaultClients;
+            localStorage.setItem('kanbanClients_v10', JSON.stringify(clients));
+        } else {
+            // Preserva edições do usuário e apenas garante propriedade darkText e cliente pessoal
+            clients.forEach(c => {
+                if (typeof c.darkText === 'undefined') {
+                    c.darkText = legacyDarkTextIds.includes(c.id) || isColorLight(c.color);
+                }
+            });
+            if (!clients.find(c => c.id === 'pessoal')) {
+                clients.push({ id: 'pessoal', name: '🔴 Pessoal', color: '#ef4444', darkText: false });
+            }
+            localStorage.setItem('kanbanClients_v10', JSON.stringify(clients));
+        }
+
+        let columnBanners = JSON.parse(localStorage.getItem('kanbanBanners_v1')) || {};
+
+        let routineItems = JSON.parse(localStorage.getItem('kanbanRoutine_v1'));
+        if (!routineItems) {
+            routineItems = [
+                { id: 1, text: '📅 Organização Semanal (Primeiro dia útil)', done: false },
+                { id: 2, text: '📧 Limpar caixa de e-mails', done: false },
+                { id: 3, text: '💬 Responder WhatsApps pendentes', done: false }
+            ];
+            localStorage.setItem('kanbanRoutine_v1', JSON.stringify(routineItems));
+        }
+
+        const workflowColumns = [
+            { id: 'col-reunioes', title: 'Reuniões e Agendamentos' }, 
+            { id: 'col-vid', title: 'Fila de Vídeos da Semana' },
+            { id: 'col-des', title: 'Fila de Design da Semana' },
+            { id: 'col-post', title: 'Postagens para Agendamento' },
+            { id: 'col-traf', title: 'Demandas de Tráfego Pago' },
+            { id: 'col-copy', title: 'Demandas de Copy' },
+            { id: 'col-adm', title: 'Demandas Adm / Vendas' }
+        ];
+
+        const recurrenceLabels = {
+            daily: 'Diária',
+            weekly: 'Semanal',
+            biweekly: 'Quinzenal',
+            monthly: 'Mensal'
+        };
+
+        let cards = JSON.parse(localStorage.getItem('kanbanCards_v3')) || [];
+        let editingCardId = null;
+        let currentColumnId = 'col-adm';
+        let tempChecklist = [];
+        let tempAttachments = [];
+        let filterActive = false;
+        let selectedCards = new Set(); 
+        
+        // --- HELPER DE DATA LOCAL ---
+        function getLocalTodayStr() {
+            const todayObj = new Date();
+            return `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+        }
+
+        function calculateNextRecurringDate(currentDateStr, recurrence) {
+            const todayStr = getLocalTodayStr();
+            const baseStr = (currentDateStr && currentDateStr >= todayStr) ? currentDateStr : todayStr;
+            const [y, m, d] = baseStr.split('-').map(Number);
+            const nextDate = new Date(y, m - 1, d);
+
+            if (recurrence === 'daily') nextDate.setDate(nextDate.getDate() + 1);
+            else if (recurrence === 'weekly') nextDate.setDate(nextDate.getDate() + 7);
+            else if (recurrence === 'biweekly') nextDate.setDate(nextDate.getDate() + 14);
+            else if (recurrence === 'monthly') nextDate.setMonth(nextDate.getMonth() + 1);
+
+            return `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
+        }
+
+        // --- SISTEMA DE UNDO (HISTÓRICO) ---
+        let cardHistory = [];
+
+        function saveStateToHistory() {
+            const currentState = {
+                title: document.getElementById('cardTitle').value,
+                clientId: document.getElementById('clientSelect').value,
+                columnId: document.getElementById('columnSelect').value,
+                date: document.getElementById('cardDate').value,
+                recurrence: document.getElementById('cardRecurrence').value,
+                description: document.getElementById('cardDescription').value,
+                checklist: JSON.parse(JSON.stringify(tempChecklist)),
+                attachments: JSON.parse(JSON.stringify(tempAttachments))
+            };
+            
+            if (cardHistory.length > 0) {
+                const last = cardHistory[cardHistory.length - 1];
+                if (JSON.stringify(last) === JSON.stringify(currentState)) return;
+            }
+            
+            cardHistory.push(currentState);
+            const undoBtn = document.getElementById('undoBtn');
+            if(undoBtn) {
+                undoBtn.disabled = false;
+                undoBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function undoModalAction() {
+            if (cardHistory.length === 0) return;
+            const prevState = cardHistory.pop();
+            
+            document.getElementById('cardTitle').value = prevState.title;
+            document.getElementById('clientSelect').value = prevState.clientId;
+            document.getElementById('columnSelect').value = prevState.columnId;
+            document.getElementById('cardDate').value = prevState.date;
+            document.getElementById('cardRecurrence').value = prevState.recurrence || 'none';
+            document.getElementById('cardDescription').value = prevState.description;
+            
+            tempChecklist = JSON.parse(JSON.stringify(prevState.checklist));
+            tempAttachments = JSON.parse(JSON.stringify(prevState.attachments));
+            
+            renderModalChecklist();
+            renderModalAttachments();
+            autoSaveCard();
+            
+            if (cardHistory.length === 0) {
+                const undoBtn = document.getElementById('undoBtn');
+                undoBtn.disabled = true;
+                undoBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function autoSaveCard() {
+            const title = document.getElementById('cardTitle').value.trim();
+            if(!title && !editingCardId) return; 
+            
+            if (!editingCardId) {
+                editingCardId = Date.now();
+                cards.push({
+                    id: editingCardId,
+                    columnId: document.getElementById('columnSelect').value,
+                    title: title || 'Nova Tarefa',
+                    clientId: document.getElementById('clientSelect').value,
+                    date: document.getElementById('cardDate').value,
+                    recurrence: document.getElementById('cardRecurrence').value,
+                    description: document.getElementById('cardDescription').value,
+                    checklist: tempChecklist,
+                    attachments: tempAttachments,
+                    todayOrder: 9999
+                });
+            } else {
+                const index = cards.findIndex(c => c.id === editingCardId);
+                if(index > -1) {
+                    cards[index].title = title || 'Sem Título';
+                    cards[index].clientId = document.getElementById('clientSelect').value;
+                    cards[index].columnId = document.getElementById('columnSelect').value;
+                    cards[index].date = document.getElementById('cardDate').value;
+                    cards[index].recurrence = document.getElementById('cardRecurrence').value;
+                    cards[index].description = document.getElementById('cardDescription').value;
+                    cards[index].checklist = tempChecklist;
+                    cards[index].attachments = tempAttachments;
+                }
+            }
+            saveData(); 
+            renderBoard();
+        }
+
+        function toggleFilter() {
+            filterActive = !filterActive;
+            const btn = document.getElementById('filterBtn');
+            if(filterActive) {
+                btn.className = "text-xs font-bold bg-cyan border border-cyan px-3 py-1.5 rounded text-black shadow transition";
+                btn.innerText = '🎯 Vendo Hoje e Atrasadas';
+            } else {
+                btn.className = "text-xs font-bold bg-gray-800 border border-gray-600 px-3 py-1.5 rounded text-gray-200 hover:border-[#38d9c0] transition";
+                btn.innerText = '🔍 Filtrar Tarefas Hoje';
+            }
+            renderBoard();
+        }
+
+        function getAllColumns() {
+            const clientColumns = clients.map(c => ({ id: `col-${c.id}`, title: c.name }));
+            const internoCol = clientColumns.find(c => c.id === 'col-interno');
+            const pessoalCol = clientColumns.find(c => c.id === 'col-pessoal');
+            const remainingClientCols = clientColumns.filter(c => c.id !== 'col-interno' && c.id !== 'col-pessoal');
+
+            return [
+                { id: 'col-hoje', title: '📋 Tarefas de Hoje / Atrasadas' }, 
+                { id: 'col-prompts', title: '💡 Prompts Úteis' }, 
+                ...(pessoalCol ? [pessoalCol] : []),
+                ...(internoCol ? [internoCol] : []),             
+                ...remainingClientCols,                          
+                ...workflowColumns,                              
+                { id: 'col-done', title: '✅ Concluídos' }        
+            ];
+        }
+
+        function editColumnBanner(colId) {
+            const currentUrl = columnBanners[colId] || '';
+            const newUrl = prompt("Cole o link direto da imagem para a capa desta coluna:\n(Ex: postimages.org ou Google Drive com ID de visualização)", currentUrl);
+            if (newUrl !== null) {
+                columnBanners[colId] = newUrl.trim();
+                localStorage.setItem('kanbanBanners_v1', JSON.stringify(columnBanners));
+                renderBoard();
+            }
+        }
+
+        function toggleSelection(ev, id) {
+            ev.stopPropagation(); 
+            if (ev.target.checked) selectedCards.add(id);
+            else selectedCards.delete(id);
+            updateBulkActionBar();
+        }
+
+        function updateBulkActionBar() {
+            const bar = document.getElementById('bulkActionBar');
+            if (selectedCards.size > 0) {
+                bar.classList.remove('hidden'); bar.classList.add('flex');
+                document.getElementById('bulkCount').innerText = `${selectedCards.size} selecionado(s)`;
+                
+                const moveSelect = document.getElementById('bulkMoveSelect');
+                let optionsHtml = `<option value="" disabled selected>Mover para coluna...</option>`;
+                optionsHtml += getAllColumns().filter(c => c.id !== 'col-hoje').map(col => `<option value="${col.id}">${col.title}</option>`).join('');
+                moveSelect.innerHTML = optionsHtml;
+            } else {
+                bar.classList.add('hidden'); bar.classList.remove('flex');
+            }
+        }
+
+        function clearSelection() {
+            selectedCards.clear();
+            updateBulkActionBar();
+            renderBoard(); 
+        }
+
+        function bulkMove() {
+            const selectEl = document.getElementById('bulkMoveSelect');
+            const targetCol = selectEl.value;
+            if(!targetCol) return alert("Selecione uma coluna de destino na lista primeiro.");
+            
+            const targetName = selectEl.options[selectEl.selectedIndex].text;
+            if(!confirm(`Mover ${selectedCards.size} tarefa(s) para a coluna "${targetName}"?`)) return;
+            
+            cards.forEach(c => { if (selectedCards.has(c.id)) c.columnId = targetCol; });
+            clearSelection(); saveData(); renderBoard();
+        }
+
+        // --- LÓGICA CENTRAL DE CONCLUSÃO (COM SUPORTE A RECORRÊNCIA) ---
+        function processCardCompletion(card) {
+            const todayStr = getLocalTodayStr();
+            if (card.recurrence && card.recurrence !== 'none') {
+                // 1. Cria um registro histórico na coluna Concluídos
+                cards.push({
+                    id: Date.now() + Math.floor(Math.random() * 10000),
+                    columnId: 'col-done',
+                    clientId: card.clientId,
+                    title: `${card.title} (Concluída)`,
+                    date: todayStr,
+                    recurrence: 'none',
+                    description: card.description || '',
+                    checklist: JSON.parse(JSON.stringify(card.checklist || [])),
+                    attachments: JSON.parse(JSON.stringify(card.attachments || []))
+                });
+
+                // 2. Avança a data da tarefa recorrente e reseta o checklist para o próximo ciclo
+                card.date = calculateNextRecurringDate(card.date, card.recurrence);
+                if (card.checklist && card.checklist.length > 0) {
+                    card.checklist.forEach(item => item.done = false);
+                }
+            } else {
+                card.columnId = 'col-done';
+            }
+        }
+
+        function bulkComplete() {
+            if(!confirm(`Marcar ${selectedCards.size} tarefa(s) como concluída(s)?`)) return;
+            const snapshot = cards.filter(c => selectedCards.has(c.id));
+            snapshot.forEach(c => processCardCompletion(c));
+            clearSelection(); saveData(); renderBoard();
+        }
+
+        function bulkDelete() {
+            if(!confirm(`Excluir permanentemente ${selectedCards.size} tarefa(s)?`)) return;
+            cards = cards.filter(c => !selectedCards.has(c.id));
+            clearSelection(); saveData(); renderBoard();
+        }
+
+        // --- MANDAR TAREFA PRO TOPO EM TAREFAS DE HOJE ---
+        function getSortedTodayCards(todayStr) {
+            const todayCards = cards.filter(c => c.columnId !== 'col-done' && c.date && c.date <= todayStr);
+            todayCards.sort((a, b) => {
+                const orderA = a.todayOrder !== undefined ? a.todayOrder : 9999;
+                const orderB = b.todayOrder !== undefined ? b.todayOrder : 9999;
+                if (orderA !== orderB) return orderA - orderB;
+                return new Date(a.date) - new Date(b.date);
+            });
+            return todayCards;
+        }
+
+        function moveToTop(ev, cardId) {
+            ev.stopPropagation();
+            const todayStr = getLocalTodayStr();
+            const ordered = getSortedTodayCards(todayStr);
+            const targetIdx = ordered.findIndex(c => c.id === cardId);
+            if (targetIdx <= 0) return;
+
+            const [movedCard] = ordered.splice(targetIdx, 1);
+            ordered.unshift(movedCard);
+
+            ordered.forEach((c, idx) => {
+                c.todayOrder = idx;
+            });
+
+            saveData();
+            renderBoard();
+        }
+
+        // --- ANIMAÇÃO E CONCLUSÃO ESTILO GOOGLE TASKS ---
+        function triggerGoogleTaskComplete(ev, btnEl, cardId) {
+            ev.stopPropagation();
+            btnEl.classList.remove('border-gray-400', 'text-transparent', 'bg-gray-800/80');
+            btnEl.classList.add('bg-green-500', 'border-green-500', 'text-white', 'scale-110');
+            
+            const cardEl = btnEl.closest('.kanban-card');
+            if (cardEl) {
+                const titleEl = cardEl.querySelector('.task-title-text');
+                if (titleEl) titleEl.classList.add('line-through', 'text-gray-400');
+                cardEl.style.opacity = '0.55';
+            }
+
+            setTimeout(() => {
+                completeQuickTask(cardId);
+            }, 300);
+        }
+
+        function completeQuickTask(cardId) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                processCardCompletion(card);
+                selectedCards.delete(cardId);
+                updateBulkActionBar();
+                saveData();
+                renderBoard();
+            }
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const allColumns = getAllColumns();
+            const todayStr = getLocalTodayStr();
+            
+            allColumns.forEach(col => {
+                let colCards = [];
+                if (col.id === 'col-hoje') {
+                    colCards = getSortedTodayCards(todayStr);
+                } else {
+                    colCards = cards.filter(c => c.columnId === col.id);
+                    if (filterActive) colCards = colCards.filter(c => c.date && c.date <= todayStr);
+                    colCards.sort((a, b) => {
+                        if (!a.date && !b.date) return 0;
+                        if (!a.date) return 1;
+                        if (!b.date) return -1;
+                        return new Date(a.date) - new Date(b.date);
+                    });
+                }
+
+                let colClass = "kanban-column";
+                let headerClass = "kanban-header flex justify-between items-center";
+                if (col.id === 'col-prompts' || col.id === 'col-hoje') {
+                    colClass += " col-destaque";
+                    headerClass += " header-destaque";
+                }
+
+                let bannerUrl = columnBanners[col.id] || '';
+                let bannerHtml = '';
+                if (bannerUrl) {
+                    bannerHtml = `<img src="${bannerUrl}" onclick="editColumnBanner('${col.id}')" class="w-full h-auto rounded mb-3 border border-gray-700 hover:opacity-80 transition cursor-pointer" title="Clique para alterar a capa">`;
+                } else {
+                    bannerHtml = `<div onclick="editColumnBanner('${col.id}')" class="w-full h-10 bg-gray-800 rounded mb-3 border border-gray-700 border-dashed flex items-center justify-center text-[10px] text-gray-500 hover:text-gray-300 hover:border-gray-500 cursor-pointer transition">📷 Adicionar Capa</div>`;
+                }
+
+                let extraTopHtml = '';
+                if (col.id === 'col-hoje') {
+                    const doneCount = routineItems.filter(i => i.done).length;
+                    const totalCount = routineItems.length;
+                    const progressWidth = totalCount === 0 ? 0 : (doneCount / totalCount) * 100;
+                    const progressColor = (doneCount === totalCount && totalCount > 0) ? 'text-green-400' : 'text-purple-200';
+                    
+                    extraTopHtml = `
+                    <div onclick="openRoutineModal()" class="bg-gradient-to-br from-[#2a1b4d] to-[#1a103c] border border-purple-500 hover:border-[#38d9c0] p-3 mb-4 rounded-md shadow-[0_0_15px_rgba(139,92,246,0.15)] cursor-pointer transition-all flex flex-col group">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-white font-extrabold text-xs uppercase tracking-wide group-hover:text-[#38d9c0] transition">☀️ Início de Trabalho</span>
+                            <span class="text-[10px] font-bold ${progressColor} bg-black bg-opacity-50 px-2 py-0.5 rounded">${doneCount}/${totalCount}</span>
+                        </div>
+                        <div class="w-full bg-gray-900 rounded-full h-1.5">
+                            <div class="bg-purple-500 h-1.5 rounded-full transition-all duration-500" style="width: ${progressWidth}%"></div>
+                        </div>
+                    </div>
+                    `;
+
+                    extraTopHtml += `
+                        <div class="flex gap-1.5 mt-0 mb-3">
+                            <input type="text" id="quickTaskInput" placeholder="Nova tarefa rápida..." class="w-full p-2 bg-gray-900 text-xs text-gray-200 rounded border border-gray-700 outline-none focus:border-[#38d9c0]" onkeydown="if(event.key==='Enter') addQuickTask()">
+                            <button onclick="addQuickTask()" class="bg-gray-700 hover:bg-gray-600 px-3 rounded text-xs font-bold">+</button>
+                        </div>
+                    `;
+                }
+
+                const columnHtml = `
+                    <div class="${colClass}" ondrop="drop(event, '${col.id}')" ondragover="allowDrop(event)">
+                        <div class="${headerClass}">
+                            <span>${col.title}</span>
+                            <span class="text-xs bg-gray-800 border border-gray-600 px-2 py-0.5 rounded text-white">${colCards.length}</span>
+                        </div>
+                        ${col.id !== 'col-hoje' ? bannerHtml : ''}
+                        <div class="kanban-cards" id="${col.id}">
+                            ${extraTopHtml}
+                            ${colCards.map((c, idx) => {
+                                const clientObj = clients.find(cl => cl.id === c.clientId) || clients[0];
+                                const textColor = clientObj.darkText ? '#000000' : '#ffffff';
+                                
+                                let dateBadge = '';
+                                if (c.date) {
+                                    let badgeClass = "bg-gray-800 text-gray-300";
+                                    let statusIcon = "📅";
+                                    if (c.date < todayStr) { 
+                                        badgeClass = "bg-red-900 text-red-100 border border-red-500 shadow-sm";
+                                        statusIcon = "⚠️";
+                                    } else if (c.date === todayStr) { 
+                                        badgeClass = "bg-yellow-500 text-black font-extrabold shadow-sm";
+                                        statusIcon = "⚡";
+                                    }
+                                    dateBadge = `<span class="font-bold text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap ${badgeClass}">${statusIcon} ${formatDate(c.date)}</span>`;
+                                }
+
+                                const recurBadge = (c.recurrence && c.recurrence !== 'none') 
+                                    ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700/70" title="Tarefa Recorrente: ${recurrenceLabels[c.recurrence]}">🔁 ${recurrenceLabels[c.recurrence]}</span>` 
+                                    : '';
+
+                                if (col.id === 'col-hoje') {
+                                    const topBtnHtml = idx > 0 
+                                        ? `<button onclick="moveToTop(event, ${c.id})" class="px-1.5 py-0.5 rounded bg-gray-800 hover:bg-[#38d9c0] text-gray-300 hover:text-black text-[10px] font-bold border border-gray-600 hover:border-[#38d9c0] transition" title="Mandar para o topo">⬆️</button>` 
+                                        : '';
+
+                                    return `
+                                    <div class="kanban-card bg-gray-900 border-l-4 border-yellow-400 p-2.5 mb-2 rounded flex items-start gap-2.5 relative" draggable="true" ondragstart="drag(event, ${c.id})">
+                                        <!-- Botão circular estilo Google Tasks -->
+                                        <button type="button" onclick="triggerGoogleTaskComplete(event, this, ${c.id})" class="mt-0.5 w-5 h-5 rounded-full border-2 border-gray-400 bg-gray-800/80 hover:border-green-400 hover:bg-green-500/20 flex items-center justify-center text-transparent hover:text-green-400 transition-all duration-150 flex-shrink-0 cursor-pointer" title="Concluir tarefa">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </button>
+                                        
+                                        <div class="flex-grow cursor-pointer min-w-0" onclick="openModal('${c.columnId}', ${c.id})">
+                                            <div class="flex justify-between items-start gap-1 mb-1">
+                                                <span class="card-tag truncate max-w-[140px]" style="background-color: ${clientObj.color}; color: ${textColor};">${clientObj.name}</span>
+                                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                                    ${topBtnHtml}
+                                                    ${dateBadge}
+                                                    <input type="checkbox" onclick="toggleSelection(event, ${c.id})" class="w-4 h-4 cursor-pointer accent-purple-500" ${selectedCards.has(c.id) ? 'checked' : ''} title="Selecionar">
+                                                </div>
+                                            </div>
+                                            <div class="task-title-text text-xs font-bold text-white mt-1 leading-snug transition-all">${c.title}</div>
+                                            ${recurBadge ? `<div class="mt-1.5">${recurBadge}</div>` : ''}
+                                        </div>
+                                    </div>`;
+                                }
+
+                                return `
+                                <div class="kanban-card relative" draggable="true" ondragstart="drag(event, ${c.id})" onclick="openModal('${col.id}', ${c.id})">
+                                    <div class="flex justify-between items-start mb-1 gap-1">
+                                        <span class="card-tag" style="background-color: ${clientObj.color}; color: ${textColor};">${clientObj.name}</span>
+                                        <input type="checkbox" onclick="toggleSelection(event, ${c.id})" class="w-4 h-4 cursor-pointer accent-purple-500 flex-shrink-0" ${selectedCards.has(c.id) ? 'checked' : ''} title="Selecionar">
+                                    </div>
+                                    <div class="text-xs font-semibold mb-2 text-white leading-snug">${c.title}</div>
+                                    <div class="flex justify-between items-center mt-2 text-[11px] text-gray-400 flex-wrap gap-1">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            ${c.checklist && c.checklist.length > 0 ? `<span>☑️ ${c.checklist.filter(i=>i.done).length}/${c.checklist.length}</span>` : ''}
+                                            ${c.description ? `<span>📝</span>` : ''}
+                                            ${c.attachments && c.attachments.length > 0 ? `<span class="text-cyan font-bold">🔗 ${c.attachments.length}</span>` : ''}
+                                            ${recurBadge}
+                                        </div>
+                                        ${dateBadge}
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                        ${col.id !== 'col-hoje' ? `<button onclick="openModal('${col.id}')" class="mt-2 text-xs text-gray-400 font-bold hover:text-[var(--cyan-accent)] text-left p-2 rounded hover:bg-gray-800 transition">+ Adicionar Cartão</button>` : ''}
+                    </div>
+                `;
+                board.innerHTML += columnHtml;
+            });
+        }
+
+        // --- LÓGICA DA ROTINA DE INÍCIO ---
+        function saveRoutine() {
+            localStorage.setItem('kanbanRoutine_v1', JSON.stringify(routineItems));
+            renderBoard(); 
+        }
+
+        function updateRoutineText(id, val) {
+            const item = routineItems.find(i => i.id === id);
+            if(item) { item.text = val.trim(); saveRoutine(); }
+        }
+
+        function renderRoutineItems() {
+            const container = document.getElementById('routineContainer');
+            container.innerHTML = routineItems.map((item, index) => `
+                <div class="flex items-center justify-between bg-gray-800 p-2.5 rounded group cursor-move border border-gray-700 hover:border-gray-500 transition" draggable="true" ondragstart="dragRoutine(event, ${index})" ondragover="allowDropRoutine(event)" ondrop="dropRoutine(event, ${index})">
+                    <div class="flex items-center gap-3 w-full">
+                        <span class="text-gray-500 cursor-grab hover:text-white" title="Arraste para reordenar">⣿</span>
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleRoutineItem(${item.id})" class="w-4 h-4 cursor-pointer accent-purple-500 flex-shrink-0">
+                        <input type="text" value="${item.text.replace(/"/g, '&quot;')}" onchange="updateRoutineText(${item.id}, this.value)" class="bg-transparent border-b border-transparent focus:border-purple-500 p-0 outline-none focus:ring-0 text-xs font-semibold w-full ${item.done ? 'line-through text-gray-500' : 'text-gray-100'} transition-all">
+                    </div>
+                    <button onclick="deleteRoutineItem(${item.id})" class="text-red-500 hover:bg-red-900 hover:text-white px-2 py-0.5 rounded text-xs hidden group-hover:block font-bold ml-2 transition">X</button>
+                </div>
+            `).join('');
+        }
+
+        function openRoutineModal() {
+            renderRoutineItems();
+            document.getElementById('routineModal').classList.remove('hidden');
+        }
+        
+        function closeRoutineModal() { document.getElementById('routineModal').classList.add('hidden'); }
+
+        function addRoutineItem() {
+            const input = document.getElementById('newRoutineInput');
+            const text = input.value.trim();
+            if(!text) return;
+            routineItems.push({ id: Date.now(), text: text, done: false });
+            input.value = '';
+            renderRoutineItems();
+            saveRoutine();
+        }
+
+        function toggleRoutineItem(id) {
+            const item = routineItems.find(i => i.id === id);
+            if(item) item.done = !item.done;
+            renderRoutineItems();
+            saveRoutine();
+        }
+
+        function deleteRoutineItem(id) {
+            routineItems = routineItems.filter(i => i.id !== id);
+            renderRoutineItems();
+            saveRoutine();
+        }
+
+        function resetRoutine() {
+            if(confirm("Deseja desmarcar todas as tarefas para começar um novo dia?")) {
+                routineItems.forEach(i => i.done = false);
+                renderRoutineItems();
+                saveRoutine();
+            }
+        }
+
+        let draggedRoutineIndex = null;
+        function dragRoutine(ev, index) { draggedRoutineIndex = index; }
+        function allowDropRoutine(ev) { ev.preventDefault(); }
+        function dropRoutine(ev, targetIndex) {
+            ev.preventDefault();
+            if (draggedRoutineIndex === null || draggedRoutineIndex === targetIndex) return;
+            const draggedItem = routineItems.splice(draggedRoutineIndex, 1)[0];
+            routineItems.splice(targetIndex, 0, draggedItem);
+            draggedRoutineIndex = null;
+            renderRoutineItems();
+            saveRoutine();
+        }
+
+        // --- DRAG & DROP DOS CARDS ---
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev, id) { ev.dataTransfer.setData("cardId", id); }
+        function drop(ev, colId) {
+            ev.preventDefault();
+            const id = parseInt(ev.dataTransfer.getData("cardId"));
+            const cardIdx = cards.findIndex(c => c.id === id);
+            if(cardIdx === -1) return;
+
+            if (colId === 'col-hoje') {
+                const targetCardEl = ev.target.closest('.kanban-card');
+                const colContainer = document.getElementById('col-hoje');
+                
+                if (targetCardEl && targetCardEl.closest('#col-hoje')) {
+                    const rect = targetCardEl.getBoundingClientRect();
+                    const next = (ev.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+                    const draggedEl = document.querySelector(`[ondragstart="drag(event, ${id})"]`);
+                    if (draggedEl) colContainer.insertBefore(draggedEl, next ? targetCardEl.nextSibling : targetCardEl);
+                }
+
+                const allCardsInHoje = colContainer.querySelectorAll('.kanban-card');
+                allCardsInHoje.forEach((el, index) => {
+                    const match = el.getAttribute('ondragstart').match(/drag\(event,\s*(\d+)\)/);
+                    if (match) {
+                        const cId = parseInt(match[1]);
+                        const cIndex = cards.findIndex(c => c.id === cId);
+                        if (cIndex > -1) cards[cIndex].todayOrder = index;
+                    }
+                });
+                saveData();
+                renderBoard();
+                return; 
+            }
+
+            if (cards[cardIdx].columnId !== colId) {
+                cards[cardIdx].columnId = colId;
+                saveData(); renderBoard();
+            }
+        }
+
+        // --- SISTEMA DE REUNIÕES AUTOMATIZADAS --- 
+        function openMeetingModal() {
+            const cSelect = document.getElementById('meetClient');
+            cSelect.innerHTML = clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            document.getElementById('meetingModal').classList.remove('hidden');
+        }
+        function closeMeetingModal() { document.getElementById('meetingModal').classList.add('hidden'); }
+        
+        function saveMeeting() {
+            const title = document.getElementById('meetTitle').value.trim();
+            const client = document.getElementById('meetClient').value;
+            const date = document.getElementById('meetDate').value;
+            const timeStr = document.getElementById('meetTime').value || '18:00';
+            const guest = document.getElementById('meetGuest').value.trim();
+            const recur = document.getElementById('meetRecur').value;
+
+            if(!title || !date) return alert("Por favor, preencha o Título e a Data.");
+
+            cards.push({
+                id: Date.now(),
+                columnId: 'col-reunioes',
+                clientId: client,
+                title: '🗓️ ' + title,
+                date: date,
+                recurrence: recur === 'weekly' ? 'weekly' : 'none',
+                description: guest ? `Reunião agendada.\nConvidado: ${guest}` : 'Reunião agendada.',
+                checklist: [], attachments: []
+            });
+            saveData(); renderBoard(); closeMeetingModal();
+
+            const [year, month, day] = date.split('-');
+            const [hour, min] = timeStr.split(':');
+            const endHour = String(parseInt(hour) + 1).padStart(2, '0');
+
+            const startISO = `${year}${month}${day}T${hour}${min}00`;
+            const endISO = `${year}${month}${day}T${endHour}${min}00`;
+
+            let url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${startISO}/${endISO}&details=${encodeURIComponent('Gerado via OS Central')}`;
+            if(guest) url += `&add=${encodeURIComponent(guest)}`;
+            if(recur === 'weekly') url += `&recur=RRULE:FREQ=WEEKLY`;
+
+            window.open(url, '_blank');
+        }
+        
+        function resetCalendarLink() {
+            if(confirm("Deseja apagar o link atual do Google Script para inserir um novo?")) {
+                localStorage.removeItem('gasUrl');
+                alert("Link apagado da memória! Clique em 'Puxar Agenda' novamente para colar a nova URL.");
+            }
+        }
+
+        async function syncGoogleCalendar() {
+            let url = localStorage.getItem('gasUrl');
+            if(!url) {
+                url = prompt("Para conectar sua agenda, cole a URL do Google Apps Script:");
+                if(url && url.includes("script.google.com")) {
+                    localStorage.setItem('gasUrl', url);
+                } else {
+                    return;
+                }
+            }
+            
+            try {
+                const btn = document.getElementById('syncBtn');
+                btn.innerText = "⏳ Puxando...";
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                cards = cards.filter(c => !(c.columnId === 'col-reunioes' && c.title.includes('🗓️')));
+                
+                let imported = 0;
+                data.forEach(ev => {
+                    cards.push({
+                        id: Date.now() + Math.random(),
+                        columnId: 'col-reunioes',
+                        clientId: 'pessoal',
+                        title: '🗓️ ' + ev.title,
+                        date: ev.date,
+                        recurrence: 'none',
+                        description: ev.desc || 'Puxado do Google Agenda',
+                        checklist: [], attachments: [], todayOrder: 9999
+                    });
+                    imported++;
+                });
+                
+                saveData(); renderBoard();
+                btn.innerHTML = "🔄 Puxar Agenda";
+                alert(`Limpeza concluída! ${imported} compromissos do mês atualizados.`);
+            } catch (e) {
+                alert("Erro ao conectar. O link pode estar incorreto. Use a engrenagem para resetar o link.");
+                document.getElementById('syncBtn').innerHTML = "🔄 Puxar Agenda";
+            }
+        }
+
+        function addQuickTask() {
+            const input = document.getElementById('quickTaskInput');
+            const title = input.value.trim();
+            if(!title) return;
+            const todayStr = getLocalTodayStr();
+            cards.push({
+                id: Date.now(), columnId: 'col-adm', clientId: 'pessoal', title: title, date: todayStr, recurrence: 'none', description: '', checklist: [], attachments: [], todayOrder: 0
+            });
+            saveData(); input.value = ''; renderBoard();
+        }
+
+        function populateSelects() {
+            const cSelect = document.getElementById('clientSelect');
+            cSelect.innerHTML = clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            const colSelect = document.getElementById('columnSelect');
+            colSelect.innerHTML = getAllColumns().filter(col => col.id !== 'col-hoje').map(col => `<option value="${col.id}">${col.title}</option>`).join('');
+        }
+
+        function openModal(colId, cardId = null) {
+            currentColumnId = colId === 'col-hoje' ? 'col-adm' : colId;
+            editingCardId = cardId;
+            populateSelects();
+            document.getElementById('columnSelect').value = currentColumnId;
+            
+            cardHistory = [];
+            const undoBtn = document.getElementById('undoBtn');
+            if(undoBtn) {
+                undoBtn.disabled = true;
+                undoBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            const matchingClient = clients.find(c => `col-${c.id}` === colId);
+            if (matchingClient && !cardId) document.getElementById('clientSelect').value = matchingClient.id;
+            
+            if (cardId) {
+                const card = cards.find(c => c.id === cardId);
+                document.getElementById('cardTitle').value = card.title;
+                document.getElementById('clientSelect').value = card.clientId;
+                document.getElementById('columnSelect').value = card.columnId;
+                document.getElementById('cardDate').value = card.date || '';
+                document.getElementById('cardRecurrence').value = card.recurrence || 'none';
+                document.getElementById('cardDescription').value = card.description || '';
+                tempChecklist = card.checklist ? JSON.parse(JSON.stringify(card.checklist)) : [];
+                tempAttachments = card.attachments ? JSON.parse(JSON.stringify(card.attachments)) : [];
+            } else {
+                document.getElementById('cardTitle').value = ''; 
+                document.getElementById('cardDate').value = ''; 
+                document.getElementById('cardRecurrence').value = 'none';
+                document.getElementById('cardDescription').value = '';
+                tempChecklist = []; 
+                tempAttachments = [];
+            }
+            renderModalChecklist(); 
+            renderModalAttachments();
+            document.getElementById('cardModal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('cardModal').classList.add('hidden'); }
+
+        function markAsDone() {
+            autoSaveCard();
+            if (editingCardId) {
+                const card = cards.find(c => c.id === editingCardId);
+                if (card) processCardCompletion(card);
+                saveData();
+                renderBoard();
+            }
+            closeModal();
+        }
+
+        function deleteCard() {
+            if(!editingCardId) return closeModal();
+            if(confirm('Excluir esta tarefa?')) { cards = cards.filter(c => c.id !== editingCardId); saveData(); closeModal(); renderBoard(); }
+        }
+
+        // --- SISTEMA DE CHECKLIST EDITÁVEL E DRAG & DROP ---
+        function addChecklist() {
+            const input = document.getElementById('newChecklistItem');
+            if(!input.value.trim()) return;
+            saveStateToHistory();
+            tempChecklist.push({ text: input.value.trim(), done: false });
+            input.value = ''; 
+            renderModalChecklist();
+            autoSaveCard();
+        }
+        function toggleChecklist(i) { saveStateToHistory(); tempChecklist[i].done = !tempChecklist[i].done; renderModalChecklist(); autoSaveCard(); }
+        function deleteChecklist(i) { saveStateToHistory(); tempChecklist.splice(i, 1); renderModalChecklist(); autoSaveCard(); }
+        
+        function updateChecklistText(i, val) {
+            tempChecklist[i].text = val.trim();
+            autoSaveCard();
+        }
+        
+        let draggedChecklistIndex = null;
+        function dragChecklistItem(ev, index) { draggedChecklistIndex = index; }
+        function allowDropChecklistItem(ev) { ev.preventDefault(); }
+        function dropChecklistItem(ev, targetIndex) {
+            ev.preventDefault();
+            if (draggedChecklistIndex === null || draggedChecklistIndex === targetIndex) return;
+            saveStateToHistory();
+            const draggedItem = tempChecklist.splice(draggedChecklistIndex, 1)[0];
+            tempChecklist.splice(targetIndex, 0, draggedItem);
+            draggedChecklistIndex = null;
+            renderModalChecklist();
+            autoSaveCard();
+        }
+
+        function renderModalChecklist() {
+            document.getElementById('checklistContainer').innerHTML = tempChecklist.map((item, i) => `
+                <div class="flex items-center justify-between bg-gray-900 p-2 rounded group cursor-move border border-gray-800 hover:border-gray-600 transition" draggable="true" ondragstart="dragChecklistItem(event, ${i})" ondragover="allowDropChecklistItem(event)" ondrop="dropChecklistItem(event, ${i})">
+                    <div class="flex items-center gap-2.5 w-full">
+                        <span class="text-gray-600 cursor-grab hover:text-white" title="Arraste para reordenar">⣿</span>
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${i})" class="w-4 h-4 cursor-pointer accent-[#38d9c0] flex-shrink-0">
+                        <input type="text" value="${item.text.replace(/"/g, '&quot;')}" onfocus="saveStateToHistory()" oninput="updateChecklistText(${i}, this.value)" class="bg-transparent border-b border-transparent focus:border-[#38d9c0] p-0 outline-none focus:ring-0 text-xs w-full ${item.done ? 'line-through text-gray-500' : 'text-gray-200'} transition-all">
+                    </div>
+                    <button onclick="deleteChecklist(${i})" class="text-red-500 text-xs hidden group-hover:block font-bold px-1 transition">X</button>
+                </div>`).join('');
+        }
+
+        function addAttachment() {
+            const urlInput = document.getElementById('newAttachment'); const nameInput = document.getElementById('newAttachmentName');
+            if(!urlInput.value.trim()) return;
+            saveStateToHistory();
+            tempAttachments.push({ name: nameInput.value.trim() || 'Abrir Link', url: urlInput.value.trim() });
+            urlInput.value = ''; nameInput.value = ''; 
+            renderModalAttachments();
+            autoSaveCard();
+        }
+        function deleteAttachment(i) { saveStateToHistory(); tempAttachments.splice(i, 1); renderModalAttachments(); autoSaveCard(); }
+        
+        function renderModalAttachments() {
+            document.getElementById('attachmentsContainer').innerHTML = tempAttachments.map((att, i) => {
+                const label = typeof att === 'object' ? att.name : att; const link = typeof att === 'object' ? att.url : att;
+                return `<div class="flex items-center justify-between bg-gray-900 p-2 rounded group">
+                    <a href="${link}" target="_blank" class="text-xs text-[#38d9c0] font-semibold truncate w-4/5 hover:underline">📎 ${label}</a>
+                    <button onclick="deleteAttachment(${i})" class="text-red-500 text-xs hidden group-hover:block font-bold">X</button>
+                </div>`;
+            }).join('');
+        }
+
+        function openImportModal() { document.getElementById('importModal').classList.remove('hidden'); }
+        function processImportJson() {
+            const raw = document.getElementById('importJsonText').value.trim();
+            if(!raw) return;
+            try {
+                const imported = JSON.parse(raw);
+                const list = Array.isArray(imported) ? imported : [imported];
+                list.forEach((item, idx) => {
+                    cards.push({
+                        id: Date.now() + idx, columnId: item.columnId || 'col-copy', clientId: item.clientId || 'interno',
+                        title: item.title || 'Nova Tarefa IA', date: item.date || '', recurrence: item.recurrence || 'none',
+                        description: item.description || '',
+                        checklist: (item.checklist || []).map(t => typeof t === 'string' ? {text: t, done: false} : t), attachments: item.attachments || []
+                    });
+                });
+                saveData(); renderBoard(); document.getElementById('importJsonText').value = ''; document.getElementById('importModal').classList.add('hidden');
+                alert(`🚀 ${list.length} tarefa(s) importada(s)!`);
+            } catch (e) { alert('JSON inválido.'); }
+        }
+
+        // --- GERENCIADOR DE CLIENTES E TAGS (EDIÇÃO E CRIAÇÃO) ---
+        function saveClientsState() {
+            localStorage.setItem('kanbanClients_v10', JSON.stringify(clients));
+            renderBoard();
+        }
+
+        function renderClientsEditor() {
+            const listEl = document.getElementById('clientsEditorList');
+            listEl.innerHTML = clients.map((c, idx) => {
+                const previewText = c.darkText ? '#000000' : '#ffffff';
+                return `
+                <div class="flex items-center gap-2 bg-gray-900 p-2 rounded border border-gray-700 hover:border-gray-500 transition">
+                    <input type="color" value="${c.color}" onchange="updateClientColor(${idx}, this.value)" class="w-8 h-8 bg-transparent rounded cursor-pointer border-0 flex-shrink-0" title="Alterar cor da etiqueta">
+                    <input type="text" value="${c.name.replace(/"/g, '&quot;')}" oninput="updateClientName(${idx}, this.value)" class="flex-grow bg-gray-800 text-xs font-bold text-white px-2.5 py-1.5 rounded border border-gray-700 focus:border-[#38d9c0] outline-none">
+                    <button type="button" onclick="toggleClientTextColor(${idx})" class="px-2 py-1 rounded text-[10px] font-extrabold border border-gray-600 flex-shrink-0 transition" style="background-color: ${c.color}; color: ${previewText};" title="Alternar cor da fonte (Preto / Branco)">
+                        ${c.darkText ? 'Texto Preto' : 'Texto Branco'}
+                    </button>
+                    ${c.id !== 'interno' && c.id !== 'pessoal' ? `<button type="button" onclick="deleteClient(${idx})" class="text-red-400 hover:bg-red-900 hover:text-white px-2 py-1 rounded text-xs font-bold transition" title="Excluir cliente">🗑️</button>` : '<span class="w-6"></span>'}
+                </div>`;
+            }).join('');
+        }
+
+        function updateClientName(idx, newName) {
+            if (!newName.trim()) return;
+            clients[idx].name = newName.trim();
+            saveClientsState();
+        }
+
+        function updateClientColor(idx, newColor) {
+            clients[idx].color = newColor;
+            clients[idx].darkText = isColorLight(newColor);
+            saveClientsState();
+            renderClientsEditor();
+        }
+
+        function toggleClientTextColor(idx) {
+            clients[idx].darkText = !clients[idx].darkText;
+            saveClientsState();
+            renderClientsEditor();
+        }
+
+        function deleteClient(idx) {
+            const target = clients[idx];
+            if (!confirm(`Excluir o cliente "${target.name}"? Os cartões vinculados a ele serão mantidos como Estratégico.`)) return;
+            cards.forEach(card => {
+                if (card.clientId === target.id) card.clientId = 'interno';
+                if (card.columnId === `col-${target.id}`) card.columnId = 'col-adm';
+            });
+            clients.splice(idx, 1);
+            saveData();
+            saveClientsState();
+            renderClientsEditor();
+        }
+
+        function openClientModal() {
+            renderClientsEditor();
+            document.getElementById('clientModal').classList.remove('hidden');
+        }
+        function closeClientModal() { document.getElementById('clientModal').classList.add('hidden'); }
+        
+        function saveNewClient() {
+            const nameInput = document.getElementById('newClientName');
+            const name = nameInput.value.trim();
+            const color = document.getElementById('newClientColor').value;
+            if(!name) return;
+            const newId = name.toLowerCase().replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString().slice(-4);
+            clients.push({ id: newId, name: name, color: color, darkText: isColorLight(color) });
+            nameInput.value = '';
+            saveClientsState();
+            renderClientsEditor();
+        }
+
+        function saveData() { localStorage.setItem('kanbanCards_v3', JSON.stringify(cards)); }
+        function formatDate(dateStr) { if (!dateStr || !dateStr.includes('-')) return ''; const [y, m, d] = dateStr.split('-'); return `${d}/${m}`; }
+        renderBoard();
+    </script>
+</body>
+</html>
